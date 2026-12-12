@@ -1,0 +1,23 @@
+# Variables sensibles (nunca subir .env al repositorio)
+.env
+.env.local
+.env.*.local
+
+# Datos persistentes y privados
+data/mysql/**
+data/storage/**
+!data/storage/.gitkeep
+
+# Compilados y dependencias
+backend/target/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# IDEs, sistema operativo y logs
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log

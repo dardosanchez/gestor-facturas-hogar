@@ -1,0 +1,62 @@
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: gestor-facturas-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Definir MYSQL_DATABASE en .env}
+      MYSQL_USER: ${MYSQL_USER:?Definir MYSQL_USER en .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Definir MYSQL_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Definir MYSQL_ROOT_PASSWORD en .env}
+      TZ: ${TZ:-America/Argentina/Buenos_Aires}
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - facturas-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: gestor-facturas-backend
+    restart: unless-stopped
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/${MYSQL_DATABASE:?Definir MYSQL_DATABASE en .env}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:?Definir MYSQL_USER en .env}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?Definir MYSQL_PASSWORD en .env}
+      ADMIN_USER: ${ADMIN_USER:?Definir ADMIN_USER en .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Definir ADMIN_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET:?Definir JWT_SECRET en .env}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      APP_STORAGE_BASE_PATH: /app/storage
+      TZ: ${TZ:-America/Argentina/Buenos_Aires}
+    volumes:
+      - ./data/storage:/app/storage
+    networks:
+      - facturas-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: gestor-facturas-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8085:80"
+    networks:
+      - facturas-net
+
+networks:
+  facturas-net:
+    driver: bridge
