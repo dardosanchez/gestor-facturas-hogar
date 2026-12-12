@@ -56,11 +56,15 @@ public class EstadisticasService {
             BigDecimal monto = b.getMonto() != null ? b.getMonto() : BigDecimal.ZERO;
             if (b.getEstado() != EstadoBoleta.NO_APLICA) {
                 cantidadTotal++;
-                totalMes = totalMes.add(monto);
+                if (b.getEstado() != EstadoBoleta.BONIFICADO) {
+                    totalMes = totalMes.add(monto);
+                }
             }
             if (b.getEstado() == EstadoBoleta.PAGADO) {
                 cantidadPagadas++;
                 totalPagado = totalPagado.add(monto);
+            } else if (b.getEstado() == EstadoBoleta.BONIFICADO) {
+                cantidadPagadas++;
             } else if (b.getEstado() == EstadoBoleta.PENDIENTE) {
                 totalPendiente = totalPendiente.add(monto);
             }
@@ -85,6 +89,7 @@ public class EstadisticasService {
     private ServicioMasCaroDto calcularServicioMasCaro(List<BoletaMensual> boletasMes, BigDecimal totalMes) {
         return boletasMes.stream()
                 .filter(b -> b.getEstado() != EstadoBoleta.NO_APLICA
+                        && b.getEstado() != EstadoBoleta.BONIFICADO
                         && b.getMonto() != null
                         && b.getMonto().compareTo(BigDecimal.ZERO) > 0)
                 .max(Comparator.comparing(BoletaMensual::getMonto))
@@ -103,6 +108,7 @@ public class EstadisticasService {
 
         for (BoletaMensual actual : boletasMes) {
             if (actual.getEstado() == EstadoBoleta.NO_APLICA
+                    || actual.getEstado() == EstadoBoleta.BONIFICADO
                     || actual.getMonto() == null
                     || actual.getMonto().compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
@@ -159,6 +165,7 @@ public class EstadisticasService {
 
             List<MontoPorServicioDto> detalleServicios = boletas.stream()
                     .filter(b -> b.getEstado() != EstadoBoleta.NO_APLICA
+                            && b.getEstado() != EstadoBoleta.BONIFICADO
                             && b.getMonto() != null
                             && b.getMonto().compareTo(BigDecimal.ZERO) > 0)
                     .map(b -> new MontoPorServicioDto(

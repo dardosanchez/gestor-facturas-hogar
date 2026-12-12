@@ -28,6 +28,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.Normalizer;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -108,28 +109,42 @@ public class PdfProcessingService {
         if (rutaFactura == null || rutaFactura.isBlank() || rutaComprobante == null || rutaComprobante.isBlank()) {
             return null;
         }
+        return unificarListaPdfs(anio, mes, nombreServicio, "FrenteYDorso", List.of(rutaFactura, rutaComprobante));
+    }
 
-        Path pathFactura = resolverRutaSegura(rutaFactura);
-        Path pathComprobante = resolverRutaSegura(rutaComprobante);
-        if (!Files.exists(pathFactura) || !Files.exists(pathComprobante)) {
+    public String unificarListaPdfs(
+            int anio,
+            int mes,
+            String nombreServicio,
+            String sufijoDestino,
+            List<String> rutasRelativas
+    ) {
+        if (rutasRelativas == null || rutasRelativas.size() < 2) {
             return null;
+        }
+
+        for (String ruta : rutasRelativas) {
+            if (ruta == null || ruta.isBlank() || !Files.exists(resolverRutaSegura(ruta))) {
+                return null;
+            }
         }
 
         String mesDosDigitos = String.format("%02d", mes);
         String servicioSanitizado = sanitizarNombreServicio(nombreServicio);
-        String rutaRelativaUnificado = anio + "/" + mesDosDigitos + "/" + servicioSanitizado + "_FrenteYDorso.pdf";
+        String rutaRelativaUnificado = anio + "/" + mesDosDigitos + "/" + servicioSanitizado + "_" + sufijoDestino + ".pdf";
         Path destino = resolverRutaSegura(rutaRelativaUnificado);
 
         try {
             Files.createDirectories(destino.getParent());
             PDFMergerUtility merger = new PDFMergerUtility();
             merger.setDestinationFileName(destino.toString());
-            merger.addSource(pathFactura.toFile());
-            merger.addSource(pathComprobante.toFile());
+            for (String ruta : rutasRelativas) {
+                merger.addSource(resolverRutaSegura(ruta).toFile());
+            }
             merger.mergeDocuments(IOUtils.createMemoryOnlyStreamCache());
             return rutaRelativaUnificado;
         } catch (IOException ex) {
-            log.error("Error al generar PDF unificado frente y dorso en {}", destino, ex);
+            log.error("Error al generar PDF unificado en {}", destino, ex);
             throw new IllegalStateException("No se pudo generar el PDF unificado Frente y Dorso.", ex);
         }
     }

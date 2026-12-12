@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class ServicioService {
@@ -82,8 +84,25 @@ public class ServicioService {
         servicio.setFrecuencia(req.frecuencia());
         servicio.setReglaBimestral(req.frecuencia() == FrecuenciaServicio.BIMESTRAL ? req.reglaBimestral() : null);
         servicio.setMesAnual(req.frecuencia() == FrecuenciaServicio.ANUAL ? req.mesAnual() : null);
+        servicio.setMesesAplicables(
+                req.frecuencia() == FrecuenciaServicio.PERSONALIZADA
+                        ? normalizarMeses(req.mesesAplicables())
+                        : null
+        );
         servicio.setUrlPortal(limpiarOpcional(req.urlPortal()));
         servicio.setCodigoPago(limpiarOpcional(req.codigoPago()));
+
+        boolean sinComprobantes = Boolean.TRUE.equals(req.sinComprobantes());
+        servicio.setSinComprobantes(sinComprobantes);
+        servicio.setTipoPagoHabitual(limpiarOpcional(req.tipoPagoHabitual()));
+
+        int cantidad = sinComprobantes
+                ? 1
+                : (req.cantidadBoletas() != null && req.cantidadBoletas() == 2 ? 2 : 1);
+        servicio.setCantidadBoletas(cantidad);
+        servicio.setCodigoPago2(cantidad == 2 ? limpiarOpcional(req.codigoPago2()) : null);
+        servicio.setEtiquetaBoleta1(cantidad == 2 ? limpiarOpcional(req.etiquetaBoleta1()) : null);
+        servicio.setEtiquetaBoleta2(cantidad == 2 ? limpiarOpcional(req.etiquetaBoleta2()) : null);
     }
 
     private void validarReglasFrecuencia(ServicioRequest req) {
@@ -93,6 +112,23 @@ public class ServicioService {
         if (req.frecuencia() == FrecuenciaServicio.ANUAL && (req.mesAnual() == null || req.mesAnual() < 1 || req.mesAnual() > 12)) {
             throw new BadRequestException("Para servicios anuales debe indicar el mes correspondiente (1 a 12).");
         }
+        if (req.frecuencia() == FrecuenciaServicio.PERSONALIZADA) {
+            try {
+                Set<Integer> meses = PeriodoService.parsearMeses(req.mesesAplicables());
+                if (meses.isEmpty()) {
+                    throw new BadRequestException("Debe seleccionar al menos un mes para la frecuencia personalizada.");
+                }
+            } catch (NumberFormatException ex) {
+                throw new BadRequestException("Formato de meses aplicables inválido (use números del 1 al 12 separados por coma).");
+            }
+        }
+    }
+
+    private String normalizarMeses(String mesesAplicables) {
+        return PeriodoService.parsearMeses(mesesAplicables).stream()
+                .sorted()
+                .map(String::valueOf)
+                .collect(Collectors.joining(","));
     }
 
     private String limpiarOpcional(String valor) {

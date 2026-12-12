@@ -79,6 +79,24 @@ class GestorFacturasApplicationTests {
         assertThat(periodoService.determinarEstadoInicial(bimestralPares, 2026, 11))
                 .contains(EstadoBoleta.NO_APLICA);
 
+        Servicio patentePersonalizada = new Servicio();
+        patentePersonalizada.setFrecuencia(FrecuenciaServicio.PERSONALIZADA);
+        patentePersonalizada.setMesesAplicables("2,4,6,9,11,12");
+        patentePersonalizada.setFechaAlta(LocalDate.of(2026, 1, 1));
+
+        assertThat(periodoService.determinarEstadoInicial(patentePersonalizada, 2026, 1))
+                .contains(EstadoBoleta.NO_APLICA);
+        assertThat(periodoService.determinarEstadoInicial(patentePersonalizada, 2026, 2))
+                .contains(EstadoBoleta.PENDIENTE);
+        assertThat(periodoService.determinarEstadoInicial(patentePersonalizada, 2026, 8))
+                .contains(EstadoBoleta.NO_APLICA);
+        assertThat(periodoService.determinarEstadoInicial(patentePersonalizada, 2026, 9))
+                .contains(EstadoBoleta.PENDIENTE);
+        assertThat(periodoService.determinarEstadoInicial(patentePersonalizada, 2026, 11))
+                .contains(EstadoBoleta.PENDIENTE);
+        assertThat(periodoService.determinarEstadoInicial(patentePersonalizada, 2026, 12))
+                .contains(EstadoBoleta.PENDIENTE);
+
         assertThat(pdfProcessingService.sanitizarNombreServicio("Luz - EPE"))
                 .isEqualTo("Luz_EPE");
         assertThat(pdfProcessingService.sanitizarNombreServicio("Teléfono / Internet (Hogar)"))

@@ -13,6 +13,21 @@ export const NOMBRES_MESES = [
   'Diciembre',
 ];
 
+export const NOMBRES_MESES_CORTOS = [
+  'Ene',
+  'Feb',
+  'Mar',
+  'Abr',
+  'May',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dic',
+];
+
 export const CATEGORIAS_SUGERIDAS = [
   'Servicios',
   'Vehículo',
@@ -25,6 +40,7 @@ export const METODOS_PAGO = [
   'Mercado Pago',
   'Personal Pay',
   'Transferencia',
+  'Débito automático',
   'Débito',
   'Efectivo',
 ];

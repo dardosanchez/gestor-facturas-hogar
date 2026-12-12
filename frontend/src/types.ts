@@ -1,7 +1,14 @@
-export type FrecuenciaServicio = 'MENSUAL' | 'BIMESTRAL' | 'ANUAL' | 'UNICA';
+export type FrecuenciaServicio = 'MENSUAL' | 'BIMESTRAL' | 'ANUAL' | 'UNICA' | 'PERSONALIZADA';
 export type ReglaBimestral = 'PARES' | 'IMPARES';
-export type EstadoBoleta = 'PENDIENTE' | 'PAGADO' | 'NO_APLICA';
-export type TipoArchivo = 'factura' | 'comprobante' | 'unificado';
+export type EstadoBoleta = 'PENDIENTE' | 'PAGADO' | 'BONIFICADO' | 'NO_APLICA';
+export type TipoArchivo =
+  | 'factura'
+  | 'comprobante'
+  | 'unificado'
+  | 'factura2'
+  | 'comprobante2'
+  | 'unificado2';
+export type TipoArchivoEliminable = 'factura' | 'comprobante' | 'factura2' | 'comprobante2';
 
 export interface Servicio {
   id: number;
@@ -10,8 +17,15 @@ export interface Servicio {
   frecuencia: FrecuenciaServicio;
   reglaBimestral: ReglaBimestral | null;
   mesAnual: number | null;
+  mesesAplicables: string | null;
   urlPortal: string | null;
   codigoPago: string | null;
+  codigoPago2: string | null;
+  sinComprobantes: boolean;
+  tipoPagoHabitual: string | null;
+  cantidadBoletas: number;
+  etiquetaBoleta1: string | null;
+  etiquetaBoleta2: string | null;
   activo: boolean;
   fechaAlta: string;
   fechaBaja: string | null;
@@ -24,6 +38,12 @@ export interface ServicioEmbebido {
   frecuencia: FrecuenciaServicio;
   urlPortal: string | null;
   codigoPago: string | null;
+  codigoPago2: string | null;
+  sinComprobantes: boolean;
+  tipoPagoHabitual: string | null;
+  cantidadBoletas: number;
+  etiquetaBoleta1: string | null;
+  etiquetaBoleta2: string | null;
   activo: boolean;
 }
 
@@ -32,6 +52,8 @@ export interface Boleta {
   anio: number;
   mes: number;
   monto: number | null;
+  montoItem1: number | null;
+  montoItem2: number | null;
   fechaVencimiento: string | null;
   consumoDetalle: string | null;
   estado: EstadoBoleta;
@@ -40,6 +62,9 @@ export interface Boleta {
   archivoFactura: string | null;
   archivoComprobante: string | null;
   archivoUnificado: string | null;
+  archivoFactura2: string | null;
+  archivoComprobante2: string | null;
+  archivoUnificado2: string | null;
   observaciones: string | null;
   servicio: ServicioEmbebido;
 }
@@ -102,8 +127,15 @@ export interface ServicioFormPayload {
   frecuencia: FrecuenciaServicio;
   reglaBimestral: ReglaBimestral | null;
   mesAnual: number | null;
+  mesesAplicables: string | null;
   urlPortal: string | null;
   codigoPago: string | null;
+  codigoPago2: string | null;
+  sinComprobantes: boolean;
+  tipoPagoHabitual: string | null;
+  cantidadBoletas: number;
+  etiquetaBoleta1: string | null;
+  etiquetaBoleta2: string | null;
 }
 
 export interface BoletaUpdatePayload {

@@ -4,8 +4,10 @@ import type {
   Boleta,
   BoletaUpdatePayload,
   Estadisticas,
+  EstadoBoleta,
   Servicio,
   ServicioFormPayload,
+  TipoArchivoEliminable,
   ToastMessage,
 } from './types';
 import { api, ApiError, getStoredToken, setStoredToken } from './lib/api';
@@ -142,9 +144,9 @@ export default function App() {
     mostrarToast('info', 'Sesión cerrada. Volviste al Modo Consulta.');
   };
 
-  const handleSubirFactura = async (boletaId: number, file: File) => {
+  const handleSubirFactura = async (boletaId: number, file: File, slot: 1 | 2) => {
     try {
-      const resp = await api.subirFactura(boletaId, file);
+      const resp = await api.subirFactura(boletaId, file, slot);
       await cargarPeriodo();
       if (resp.iaAplicada) {
         mostrarToast('success', 'Factura guardada y datos completados automáticamente con IA.');
@@ -156,26 +158,33 @@ export default function App() {
     }
   };
 
-  const handleSubirComprobante = async (boletaId: number, file: File) => {
+  const handleSubirComprobante = async (boletaId: number, file: File, slot: 1 | 2) => {
     try {
-      const actualizada = await api.subirComprobante(boletaId, file);
+      const actualizada = await api.subirComprobante(boletaId, file, slot);
       await cargarPeriodo();
-      mostrarToast(
-        'success',
-        actualizada.archivoUnificado
-          ? 'Comprobante guardado, servicio marcado como PAGADO y PDF Frente y Dorso generado.'
-          : 'Comprobante guardado y servicio marcado como PAGADO.'
-      );
+      if (actualizada.servicio.cantidadBoletas === 2 && actualizada.estado !== 'PAGADO') {
+        mostrarToast(
+          'info',
+          'Comprobante guardado (1 de 2). Se marcará como PAGADO al cargar el segundo comprobante.'
+        );
+      } else if (actualizada.archivoUnificado) {
+        mostrarToast(
+          'success',
+          'Comprobante guardado, servicio marcado como PAGADO y PDF Frente y Dorso generado.'
+        );
+      } else {
+        mostrarToast('success', 'Comprobante guardado y servicio marcado como PAGADO.');
+      }
     } catch (err) {
       manejarErrorApi(err, 'Error al subir el comprobante.');
     }
   };
 
-  const handleEliminarArchivo = async (boletaId: number, tipo: 'factura' | 'comprobante') => {
+  const handleEliminarArchivo = async (boletaId: number, tipo: TipoArchivoEliminable) => {
     try {
       await api.eliminarArchivo(boletaId, tipo);
       await cargarPeriodo();
-      mostrarToast('info', `Archivo de ${tipo} eliminado.`);
+      mostrarToast('info', 'Archivo eliminado correctamente.');
     } catch (err) {
       manejarErrorApi(err, 'No se pudo eliminar el archivo.');
     }
@@ -192,12 +201,40 @@ export default function App() {
     }
   };
 
-  const handleCopiarCodigo = async (codigo: string, nombreServicio: string) => {
+  const handleCambioEstadoRapido = async (boleta: Boleta, nuevoEstado: EstadoBoleta) => {
+    try {
+      const hoyIso = new Date().toISOString().slice(0, 10);
+      await api.actualizarBoleta(boleta.id, {
+        monto: nuevoEstado === 'BONIFICADO' ? 0 : boleta.monto,
+        fechaVencimiento: boleta.fechaVencimiento,
+        estado: nuevoEstado,
+        metodoPago:
+          nuevoEstado === 'PAGADO'
+            ? boleta.metodoPago || boleta.servicio.tipoPagoHabitual || null
+            : boleta.metodoPago,
+        fechaPago: nuevoEstado === 'PAGADO' ? boleta.fechaPago || hoyIso : null,
+        consumoDetalle: boleta.consumoDetalle,
+        observaciones: boleta.observaciones,
+      });
+      await cargarPeriodo();
+      if (nuevoEstado === 'PAGADO') {
+        mostrarToast('success', `${boleta.servicio.nombre} marcado como PAGADO.`);
+      } else if (nuevoEstado === 'BONIFICADO') {
+        mostrarToast('info', `${boleta.servicio.nombre} marcado como BONIFICADO.`);
+      } else {
+        mostrarToast('info', `${boleta.servicio.nombre} volvió a PENDIENTE.`);
+      }
+    } catch (err) {
+      manejarErrorApi(err, 'No se pudo actualizar el estado.');
+    }
+  };
+
+  const handleCopiarCodigo = async (codigo: string, etiqueta: string) => {
     try {
       await navigator.clipboard.writeText(codigo);
-      mostrarToast('success', `Código de ${nombreServicio} copiado: ${codigo}`);
+      mostrarToast('success', `Código de ${etiqueta} copiado: ${codigo}`);
     } catch {
-      mostrarToast('info', `Código de pago: ${codigo}`);
+      mostrarToast('info', `Código de pago (${etiqueta}): ${codigo}`);
     }
   };
 
@@ -248,7 +285,6 @@ export default function App() {
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {/* Pestañas de Modo Administrador */}
         {isAdmin && (
           <div className="flex flex-wrap items-center gap-2 mb-6 border-b-2 border-slate-200 pb-3">
             <button
@@ -338,6 +374,7 @@ export default function App() {
                     onEliminarArchivo={handleEliminarArchivo}
                     onAbrirEditar={setBoletaEditando}
                     onCopiarCodigo={handleCopiarCodigo}
+                    onCambioEstadoRapido={handleCambioEstadoRapido}
                   />
                 ))}
               </div>

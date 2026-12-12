@@ -13,6 +13,8 @@ public record BoletaResponse(
         Integer anio,
         Integer mes,
         BigDecimal monto,
+        BigDecimal montoItem1,
+        BigDecimal montoItem2,
         LocalDate fechaVencimiento,
         String consumoDetalle,
         EstadoBoleta estado,
@@ -21,6 +23,9 @@ public record BoletaResponse(
         String archivoFactura,
         String archivoComprobante,
         String archivoUnificado,
+        String archivoFactura2,
+        String archivoComprobante2,
+        String archivoUnificado2,
         String observaciones,
         ServicioEmbebido servicio
 ) {
@@ -31,6 +36,12 @@ public record BoletaResponse(
             FrecuenciaServicio frecuencia,
             String urlPortal,
             String codigoPago,
+            String codigoPago2,
+            Boolean sinComprobantes,
+            String tipoPagoHabitual,
+            Integer cantidadBoletas,
+            String etiquetaBoleta1,
+            String etiquetaBoleta2,
             Boolean activo
     ) {
         public static ServicioEmbebido fromEntity(Servicio s) {
@@ -41,6 +52,12 @@ public record BoletaResponse(
                     s.getFrecuencia(),
                     s.getUrlPortal(),
                     s.getCodigoPago(),
+                    s.getCodigoPago2(),
+                    Boolean.TRUE.equals(s.getSinComprobantes()),
+                    s.getTipoPagoHabitual(),
+                    s.getCantidadBoletas() != null ? s.getCantidadBoletas() : 1,
+                    s.getEtiquetaBoleta1(),
+                    s.getEtiquetaBoleta2(),
                     s.getActivo()
             );
         }
@@ -52,6 +69,8 @@ public record BoletaResponse(
                 b.getAnio(),
                 b.getMes(),
                 b.getMonto(),
+                b.getMontoItem1(),
+                b.getMontoItem2(),
                 b.getFechaVencimiento(),
                 b.getConsumoDetalle(),
                 b.getEstado(),
@@ -60,6 +79,9 @@ public record BoletaResponse(
                 b.getArchivoFactura(),
                 b.getArchivoComprobante(),
                 b.getArchivoUnificado(),
+                b.getArchivoFactura2(),
+                b.getArchivoComprobante2(),
+                b.getArchivoUnificado2(),
                 b.getObservaciones(),
                 ServicioEmbebido.fromEntity(b.getServicio())
         );

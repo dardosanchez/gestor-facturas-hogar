@@ -14,7 +14,11 @@ import type {
   Servicio,
   ServicioFormPayload,
 } from '../types';
-import { CATEGORIAS_SUGERIDAS, NOMBRES_MESES } from '../lib/formatters';
+import {
+  CATEGORIAS_SUGERIDAS,
+  NOMBRES_MESES,
+  NOMBRES_MESES_CORTOS,
+} from '../lib/formatters';
 import { cn } from '../lib/utils';
 
 interface GestionServiciosProps {
@@ -31,9 +35,26 @@ const INITIAL_FORM: ServicioFormPayload = {
   frecuencia: 'MENSUAL',
   reglaBimestral: 'PARES',
   mesAnual: 1,
+  mesesAplicables: '2,4,6,9,11,12',
   urlPortal: '',
   codigoPago: '',
+  codigoPago2: '',
+  sinComprobantes: false,
+  tipoPagoHabitual: '',
+  cantidadBoletas: 1,
+  etiquetaBoleta1: '',
+  etiquetaBoleta2: '',
 };
+
+function parseMesesSet(str: string | null | undefined): Set<number> {
+  if (!str) return new Set();
+  return new Set(
+    str
+      .split(',')
+      .map((s) => Number(s.trim()))
+      .filter((n) => n >= 1 && n <= 12)
+  );
+}
 
 export function GestionServicios({
   servicios,
@@ -61,10 +82,28 @@ export function GestionServicios({
       frecuencia: s.frecuencia,
       reglaBimestral: s.reglaBimestral ?? 'PARES',
       mesAnual: s.mesAnual ?? 1,
+      mesesAplicables: s.mesesAplicables ?? '2,4,6,9,11,12',
       urlPortal: s.urlPortal ?? '',
       codigoPago: s.codigoPago ?? '',
+      codigoPago2: s.codigoPago2 ?? '',
+      sinComprobantes: s.sinComprobantes,
+      tipoPagoHabitual: s.tipoPagoHabitual ?? '',
+      cantidadBoletas: s.cantidadBoletas ?? 1,
+      etiquetaBoleta1: s.etiquetaBoleta1 ?? '',
+      etiquetaBoleta2: s.etiquetaBoleta2 ?? '',
     });
     setModalAbierto(true);
+  };
+
+  const toggleMes = (mesNum: number) => {
+    const set = parseMesesSet(form.mesesAplicables);
+    if (set.has(mesNum)) {
+      set.delete(mesNum);
+    } else {
+      set.add(mesNum);
+    }
+    const ordenado = Array.from(set).sort((a, b) => a - b).join(',');
+    setForm({ ...form, mesesAplicables: ordenado });
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -77,8 +116,15 @@ export function GestionServicios({
         frecuencia: form.frecuencia,
         reglaBimestral: form.frecuencia === 'BIMESTRAL' ? form.reglaBimestral : null,
         mesAnual: form.frecuencia === 'ANUAL' ? form.mesAnual : null,
+        mesesAplicables: form.frecuencia === 'PERSONALIZADA' ? form.mesesAplicables : null,
         urlPortal: form.urlPortal?.trim() || null,
         codigoPago: form.codigoPago?.trim() || null,
+        codigoPago2: !form.sinComprobantes && form.cantidadBoletas === 2 ? form.codigoPago2?.trim() || null : null,
+        sinComprobantes: form.sinComprobantes,
+        tipoPagoHabitual: form.tipoPagoHabitual?.trim() || null,
+        cantidadBoletas: form.sinComprobantes ? 1 : form.cantidadBoletas,
+        etiquetaBoleta1: !form.sinComprobantes && form.cantidadBoletas === 2 ? form.etiquetaBoleta1?.trim() || null : null,
+        etiquetaBoleta2: !form.sinComprobantes && form.cantidadBoletas === 2 ? form.etiquetaBoleta2?.trim() || null : null,
       };
       if (editandoId !== null) {
         await onActualizar(editandoId, payload);
@@ -100,8 +146,17 @@ export function GestionServicios({
       const mesNombre = s.mesAnual ? NOMBRES_MESES[s.mesAnual - 1] : '';
       return `Anual (${mesNombre})`;
     }
+    if (s.frecuencia === 'PERSONALIZADA') {
+      const meses = Array.from(parseMesesSet(s.mesesAplicables))
+        .sort((a, b) => a - b)
+        .map((m) => NOMBRES_MESES_CORTOS[m - 1])
+        .join(', ');
+      return `Personalizada (${meses})`;
+    }
     return 'Única vez';
   };
+
+  const mesesActivos = parseMesesSet(form.mesesAplicables);
 
   return (
     <section className="space-y-5">
@@ -109,7 +164,7 @@ export function GestionServicios({
         <div>
           <h2 className="text-2xl font-extrabold text-slate-900">Catálogo de Servicios</h2>
           <p className="text-base text-slate-600">
-            Administrá los servicios, frecuencias, portales y códigos de pago del hogar.
+            Administrá los servicios, frecuencias, terrenos, portales y códigos de pago del hogar.
           </p>
         </div>
 
@@ -137,7 +192,7 @@ export function GestionServicios({
                 <th className="py-3.5 px-4 font-bold">Servicio</th>
                 <th className="py-3.5 px-4 font-bold">Categoría</th>
                 <th className="py-3.5 px-4 font-bold">Frecuencia</th>
-                <th className="py-3.5 px-4 font-bold">Código / Portal</th>
+                <th className="py-3.5 px-4 font-bold">Modalidad / Códigos</th>
                 <th className="py-3.5 px-4 font-bold">Estado</th>
                 <th className="py-3.5 px-4 font-bold text-right">Acciones</th>
               </tr>
@@ -145,13 +200,31 @@ export function GestionServicios({
             <tbody className="divide-y divide-slate-200 text-base">
               {servicios.map((s) => (
                 <tr key={s.id} className={cn(!s.activo && 'bg-slate-50 text-slate-500')}>
-                  <td className="py-3.5 px-4 font-bold text-slate-900">{s.nombre}</td>
+                  <td className="py-3.5 px-4 font-bold text-slate-900">
+                    <div>{s.nombre}</div>
+                    {s.cantidadBoletas === 2 && (
+                      <span className="inline-block mt-0.5 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-900">
+                        2 terrenos ({s.etiquetaBoleta1 || '1'} / {s.etiquetaBoleta2 || '2'})
+                      </span>
+                    )}
+                  </td>
                   <td className="py-3.5 px-4">{s.categoria}</td>
-                  <td className="py-3.5 px-4">{describirFrecuencia(s)}</td>
+                  <td className="py-3.5 px-4 text-sm font-medium">{describirFrecuencia(s)}</td>
                   <td className="py-3.5 px-4 text-sm">
                     <div className="flex flex-col gap-1">
+                      {s.sinComprobantes && (
+                        <span className="text-indigo-800 font-semibold">
+                          Sin boleta ({s.tipoPagoHabitual || 'Marca manual'})
+                        </span>
+                      )}
                       {s.codigoPago && (
-                        <span className="font-mono text-slate-800">Cód: {s.codigoPago}</span>
+                        <span className="font-mono text-slate-800">
+                          {s.cantidadBoletas === 2 ? 'Cód 1: ' : 'Cód: '}
+                          {s.codigoPago}
+                        </span>
+                      )}
+                      {s.codigoPago2 && (
+                        <span className="font-mono text-slate-800">Cód 2: {s.codigoPago2}</span>
                       )}
                       {s.urlPortal && (
                         <a
@@ -164,7 +237,9 @@ export function GestionServicios({
                           Portal
                         </a>
                       )}
-                      {!s.codigoPago && !s.urlPortal && <span className="text-slate-400">—</span>}
+                      {!s.sinComprobantes && !s.codigoPago && !s.urlPortal && (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </div>
                   </td>
                   <td className="py-3.5 px-4">
@@ -237,7 +312,7 @@ export function GestionServicios({
                   value={form.nombre}
                   onChange={(e) => setForm({ ...form, nombre: e.target.value })}
                   className="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-base"
-                  placeholder="Ej: Luz (EPE), Seguro Auto"
+                  placeholder="Ej: EPE, Patente Cronos"
                 />
               </div>
 
@@ -267,7 +342,8 @@ export function GestionServicios({
                     className="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-base bg-white"
                   >
                     <option value="MENSUAL">Mensual</option>
-                    <option value="BIMESTRAL">Bimestral</option>
+                    <option value="BIMESTRAL">Bimestral (pares / impares)</option>
+                    <option value="PERSONALIZADA">Meses personalizados</option>
                     <option value="ANUAL">Anual</option>
                     <option value="UNICA">Única vez</option>
                   </select>
@@ -292,6 +368,35 @@ export function GestionServicios({
                 </div>
               )}
 
+              {form.frecuencia === 'PERSONALIZADA' && (
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1.5">
+                    Seleccioná los meses en que se paga *
+                  </label>
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+                    {NOMBRES_MESES_CORTOS.map((nombreCorto, idx) => {
+                      const mesNum = idx + 1;
+                      const activo = mesesActivos.has(mesNum);
+                      return (
+                        <button
+                          key={nombreCorto}
+                          type="button"
+                          onClick={() => toggleMes(mesNum)}
+                          className={cn(
+                            'rounded-lg border-2 py-1.5 text-sm font-bold transition-colors',
+                            activo
+                              ? 'bg-blue-700 border-blue-700 text-white'
+                              : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                          )}
+                        >
+                          {nombreCorto}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {form.frecuencia === 'ANUAL' && (
                 <div>
                   <label className="block text-sm font-bold text-slate-800 mb-1">
@@ -311,6 +416,85 @@ export function GestionServicios({
                 </div>
               )}
 
+              {/* Modalidad sin factura ni comprobante */}
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+                <label className="flex items-center gap-2.5 cursor-pointer text-sm font-bold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={form.sinComprobantes}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        sinComprobantes: e.target.checked,
+                        cantidadBoletas: e.target.checked ? 1 : form.cantidadBoletas,
+                      })
+                    }
+                    className="h-5 w-5 rounded border-slate-300 text-blue-700"
+                  />
+                  Sin factura ni comprobante (débito automático / transferencia directa)
+                </label>
+
+                {form.sinComprobantes && (
+                  <input
+                    type="text"
+                    value={form.tipoPagoHabitual ?? ''}
+                    onChange={(e) => setForm({ ...form, tipoPagoHabitual: e.target.value })}
+                    className="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-sm bg-white"
+                    placeholder="Ej: Débito automático en tarjeta, Transferencia..."
+                  />
+                )}
+              </div>
+
+              {/* Cantidad de boletas / terrenos */}
+              {!form.sinComprobantes && (
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-3">
+                  <div>
+                    <label className="block text-sm font-bold text-slate-800 mb-1">
+                      Cantidad de boletas por mes
+                    </label>
+                    <select
+                      value={form.cantidadBoletas}
+                      onChange={(e) =>
+                        setForm({ ...form, cantidadBoletas: Number(e.target.value) })
+                      }
+                      className="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-base bg-white"
+                    >
+                      <option value={1}>1 boleta (normal)</option>
+                      <option value={2}>2 boletas / terrenos (se paga completo con ambos comprobantes)</option>
+                    </select>
+                  </div>
+
+                  {form.cantidadBoletas === 2 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Nombre Terreno 1
+                        </label>
+                        <input
+                          type="text"
+                          value={form.etiquetaBoleta1 ?? ''}
+                          onChange={(e) => setForm({ ...form, etiquetaBoleta1: e.target.value })}
+                          className="w-full rounded-xl border-2 border-slate-300 px-3 py-1.5 text-sm bg-white"
+                          placeholder="Ej: Azcuénaga 1841"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Nombre Terreno 2
+                        </label>
+                        <input
+                          type="text"
+                          value={form.etiquetaBoleta2 ?? ''}
+                          onChange={(e) => setForm({ ...form, etiquetaBoleta2: e.target.value })}
+                          className="w-full rounded-xl border-2 border-slate-300 px-3 py-1.5 text-sm bg-white"
+                          placeholder="Ej: Azcuénaga 1853"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="block text-sm font-bold text-slate-800 mb-1">
                   Link al portal web (opcional)
@@ -324,17 +508,36 @@ export function GestionServicios({
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-bold text-slate-800 mb-1">
-                  Código de pago / Nro. cliente (opcional)
-                </label>
-                <input
-                  type="text"
-                  value={form.codigoPago ?? ''}
-                  onChange={(e) => setForm({ ...form, codigoPago: e.target.value })}
-                  className="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-base"
-                  placeholder="Ej: 1234567890"
-                />
+              <div className={cn('grid gap-3', form.cantidadBoletas === 2 && !form.sinComprobantes ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1')}>
+                <div>
+                  <label className="block text-sm font-bold text-slate-800 mb-1">
+                    {form.cantidadBoletas === 2 && !form.sinComprobantes
+                      ? 'Código de pago 1 (opcional)'
+                      : 'Código de pago / Nro. cliente (opcional)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={form.codigoPago ?? ''}
+                    onChange={(e) => setForm({ ...form, codigoPago: e.target.value })}
+                    className="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-base"
+                    placeholder="Ej: 1234567890"
+                  />
+                </div>
+
+                {form.cantidadBoletas === 2 && !form.sinComprobantes && (
+                  <div>
+                    <label className="block text-sm font-bold text-slate-800 mb-1">
+                      Código de pago 2 (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={form.codigoPago2 ?? ''}
+                      onChange={(e) => setForm({ ...form, codigoPago2: e.target.value })}
+                      className="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-base"
+                      placeholder="Ej: 9876543210"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2.5 pt-2">

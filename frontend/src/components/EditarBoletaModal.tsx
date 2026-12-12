@@ -25,7 +25,7 @@ export function EditarBoletaModal({ boleta, onClose, onGuardar }: EditarBoletaMo
     setMonto(boleta.monto !== null ? String(boleta.monto) : '');
     setFechaVencimiento(boleta.fechaVencimiento ?? '');
     setEstado(boleta.estado);
-    setMetodoPago(boleta.metodoPago ?? '');
+    setMetodoPago(boleta.metodoPago ?? boleta.servicio.tipoPagoHabitual ?? '');
     setFechaPago(boleta.fechaPago ?? '');
     setConsumoDetalle(boleta.consumoDetalle ?? '');
     setObservaciones(boleta.observaciones ?? '');
@@ -107,6 +107,7 @@ export function EditarBoletaModal({ boleta, onClose, onGuardar }: EditarBoletaMo
               >
                 <option value="PENDIENTE">Pendiente de pago</option>
                 <option value="PAGADO">Pagado</option>
+                <option value="BONIFICADO">Bonificado (sin pago)</option>
                 <option value="NO_APLICA">No corresponde este mes</option>
               </select>
             </div>
@@ -146,7 +147,7 @@ export function EditarBoletaModal({ boleta, onClose, onGuardar }: EditarBoletaMo
               value={metodoPago}
               onChange={(e) => setMetodoPago(e.target.value)}
               className="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-base"
-              placeholder="Ej: Mercado Pago, Transferencia..."
+              placeholder="Ej: Mercado Pago, Transferencia, Débito automático..."
             />
           </div>
 

@@ -4,5 +4,6 @@ public enum FrecuenciaServicio {
     MENSUAL,
     BIMESTRAL,
     ANUAL,
-    UNICA
+    UNICA,
+    PERSONALIZADA
 }

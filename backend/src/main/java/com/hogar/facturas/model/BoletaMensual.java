@@ -31,6 +31,12 @@ public class BoletaMensual {
     @Column(precision = 12, scale = 2)
     private BigDecimal monto;
 
+    @Column(name = "monto_item_1", precision = 12, scale = 2)
+    private BigDecimal montoItem1;
+
+    @Column(name = "monto_item_2", precision = 12, scale = 2)
+    private BigDecimal montoItem2;
+
     @Column(name = "fecha_vencimiento")
     private LocalDate fechaVencimiento;
 
@@ -38,7 +44,7 @@ public class BoletaMensual {
     private String consumoDetalle;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 25)
     private EstadoBoleta estado = EstadoBoleta.PENDIENTE;
 
     @Column(name = "metodo_pago", length = 50)
@@ -56,118 +62,72 @@ public class BoletaMensual {
     @Column(name = "archivo_unificado", length = 255)
     private String archivoUnificado;
 
+    @Column(name = "archivo_factura_2", length = 255)
+    private String archivoFactura2;
+
+    @Column(name = "archivo_comprobante_2", length = 255)
+    private String archivoComprobante2;
+
+    @Column(name = "archivo_unificado_2", length = 255)
+    private String archivoUnificado2;
+
     @Column(length = 255)
     private String observaciones;
 
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    public Servicio getServicio() { return servicio; }
+    public void setServicio(Servicio servicio) { this.servicio = servicio; }
 
-    public Servicio getServicio() {
-        return servicio;
-    }
+    public Integer getAnio() { return anio; }
+    public void setAnio(Integer anio) { this.anio = anio; }
 
-    public void setServicio(Servicio servicio) {
-        this.servicio = servicio;
-    }
+    public Integer getMes() { return mes; }
+    public void setMes(Integer mes) { this.mes = mes; }
 
-    public Integer getAnio() {
-        return anio;
-    }
+    public BigDecimal getMonto() { return monto; }
+    public void setMonto(BigDecimal monto) { this.monto = monto; }
 
-    public void setAnio(Integer anio) {
-        this.anio = anio;
-    }
+    public BigDecimal getMontoItem1() { return montoItem1; }
+    public void setMontoItem1(BigDecimal montoItem1) { this.montoItem1 = montoItem1; }
 
-    public Integer getMes() {
-        return mes;
-    }
+    public BigDecimal getMontoItem2() { return montoItem2; }
+    public void setMontoItem2(BigDecimal montoItem2) { this.montoItem2 = montoItem2; }
 
-    public void setMes(Integer mes) {
-        this.mes = mes;
-    }
+    public LocalDate getFechaVencimiento() { return fechaVencimiento; }
+    public void setFechaVencimiento(LocalDate fechaVencimiento) { this.fechaVencimiento = fechaVencimiento; }
 
-    public BigDecimal getMonto() {
-        return monto;
-    }
+    public String getConsumoDetalle() { return consumoDetalle; }
+    public void setConsumoDetalle(String consumoDetalle) { this.consumoDetalle = consumoDetalle; }
 
-    public void setMonto(BigDecimal monto) {
-        this.monto = monto;
-    }
+    public EstadoBoleta getEstado() { return estado; }
+    public void setEstado(EstadoBoleta estado) { this.estado = estado; }
 
-    public LocalDate getFechaVencimiento() {
-        return fechaVencimiento;
-    }
+    public String getMetodoPago() { return metodoPago; }
+    public void setMetodoPago(String metodoPago) { this.metodoPago = metodoPago; }
 
-    public void setFechaVencimiento(LocalDate fechaVencimiento) {
-        this.fechaVencimiento = fechaVencimiento;
-    }
+    public LocalDate getFechaPago() { return fechaPago; }
+    public void setFechaPago(LocalDate fechaPago) { this.fechaPago = fechaPago; }
 
-    public String getConsumoDetalle() {
-        return consumoDetalle;
-    }
+    public String getArchivoFactura() { return archivoFactura; }
+    public void setArchivoFactura(String archivoFactura) { this.archivoFactura = archivoFactura; }
 
-    public void setConsumoDetalle(String consumoDetalle) {
-        this.consumoDetalle = consumoDetalle;
-    }
+    public String getArchivoComprobante() { return archivoComprobante; }
+    public void setArchivoComprobante(String archivoComprobante) { this.archivoComprobante = archivoComprobante; }
 
-    public EstadoBoleta getEstado() {
-        return estado;
-    }
+    public String getArchivoUnificado() { return archivoUnificado; }
+    public void setArchivoUnificado(String archivoUnificado) { this.archivoUnificado = archivoUnificado; }
 
-    public void setEstado(EstadoBoleta estado) {
-        this.estado = estado;
-    }
+    public String getArchivoFactura2() { return archivoFactura2; }
+    public void setArchivoFactura2(String archivoFactura2) { this.archivoFactura2 = archivoFactura2; }
 
-    public String getMetodoPago() {
-        return metodoPago;
-    }
+    public String getArchivoComprobante2() { return archivoComprobante2; }
+    public void setArchivoComprobante2(String archivoComprobante2) { this.archivoComprobante2 = archivoComprobante2; }
 
-    public void setMetodoPago(String metodoPago) {
-        this.metodoPago = metodoPago;
-    }
+    public String getArchivoUnificado2() { return archivoUnificado2; }
+    public void setArchivoUnificado2(String archivoUnificado2) { this.archivoUnificado2 = archivoUnificado2; }
 
-    public LocalDate getFechaPago() {
-        return fechaPago;
-    }
-
-    public void setFechaPago(LocalDate fechaPago) {
-        this.fechaPago = fechaPago;
-    }
-
-    public String getArchivoFactura() {
-        return archivoFactura;
-    }
-
-    public void setArchivoFactura(String archivoFactura) {
-        this.archivoFactura = archivoFactura;
-    }
-
-    public String getArchivoComprobante() {
-        return archivoComprobante;
-    }
-
-    public void setArchivoComprobante(String archivoComprobante) {
-        this.archivoComprobante = archivoComprobante;
-    }
-
-    public String getArchivoUnificado() {
-        return archivoUnificado;
-    }
-
-    public void setArchivoUnificado(String archivoUnificado) {
-        this.archivoUnificado = archivoUnificado;
-    }
-
-    public String getObservaciones() {
-        return observaciones;
-    }
-
-    public void setObservaciones(String observaciones) {
-        this.observaciones = observaciones;
-    }
+    public String getObservaciones() { return observaciones; }
+    public void setObservaciones(String observaciones) { this.observaciones = observaciones; }
 }

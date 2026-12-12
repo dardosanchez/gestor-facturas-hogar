@@ -17,8 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class PeriodoService {
@@ -119,6 +122,10 @@ public class PeriodoService {
                 boolean corresponde = servicio.getMesAnual() != null && servicio.getMesAnual() == mes;
                 yield Optional.of(corresponde ? EstadoBoleta.PENDIENTE : EstadoBoleta.NO_APLICA);
             }
+            case PERSONALIZADA -> {
+                Set<Integer> meses = parsearMeses(servicio.getMesesAplicables());
+                yield Optional.of(meses.contains(mes) ? EstadoBoleta.PENDIENTE : EstadoBoleta.NO_APLICA);
+            }
             case UNICA -> {
                 LocalDate fechaAlta = servicio.getFechaAlta();
                 boolean corresponde = fechaAlta != null
@@ -127,5 +134,17 @@ public class PeriodoService {
                 yield corresponde ? Optional.of(EstadoBoleta.PENDIENTE) : Optional.empty();
             }
         };
+    }
+
+    public static Set<Integer> parsearMeses(String mesesAplicables) {
+        if (mesesAplicables == null || mesesAplicables.isBlank()) {
+            return Set.of();
+        }
+        return Arrays.stream(mesesAplicables.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(Integer::parseInt)
+                .filter(m -> m >= 1 && m <= 12)
+                .collect(Collectors.toSet());
     }
 }

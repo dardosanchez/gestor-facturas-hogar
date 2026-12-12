@@ -5,6 +5,7 @@ import type {
   Servicio,
   ServicioFormPayload,
   TipoArchivo,
+  TipoArchivoEliminable,
   UploadFacturaResponse,
 } from '../types';
 
@@ -105,21 +106,21 @@ export const api = {
       true
     ),
 
-  subirFactura: (boletaId: number, file: File) => {
+  subirFactura: (boletaId: number, file: File, slot: 1 | 2 = 1) => {
     const formData = new FormData();
     formData.append('file', file);
     return request<UploadFacturaResponse>(
-      `/api/boletas/${boletaId}/factura`,
+      `/api/boletas/${boletaId}/factura?slot=${slot}`,
       { method: 'POST', body: formData },
       true
     );
   },
 
-  subirComprobante: (boletaId: number, file: File) => {
+  subirComprobante: (boletaId: number, file: File, slot: 1 | 2 = 1) => {
     const formData = new FormData();
     formData.append('file', file);
     return request<Boleta>(
-      `/api/boletas/${boletaId}/comprobante`,
+      `/api/boletas/${boletaId}/comprobante?slot=${slot}`,
       { method: 'POST', body: formData },
       true
     );
@@ -132,7 +133,7 @@ export const api = {
       true
     ),
 
-  eliminarArchivo: (boletaId: number, tipo: 'factura' | 'comprobante') =>
+  eliminarArchivo: (boletaId: number, tipo: TipoArchivoEliminable) =>
     request<Boleta>(
       `/api/boletas/${boletaId}/archivo/${tipo}`,
       { method: 'DELETE' },

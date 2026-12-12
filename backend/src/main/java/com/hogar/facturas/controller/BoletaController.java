@@ -53,17 +53,19 @@ public class BoletaController {
     @PostMapping(value = "/{id}/factura", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public UploadFacturaResponse subirFactura(
             @PathVariable Long id,
-            @RequestParam("file") MultipartFile file
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "slot", defaultValue = "1") int slot
     ) {
-        return boletaService.subirFactura(id, file);
+        return boletaService.subirFactura(id, file, slot);
     }
 
     @PostMapping(value = "/{id}/comprobante", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public BoletaResponse subirComprobante(
             @PathVariable Long id,
-            @RequestParam("file") MultipartFile file
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "slot", defaultValue = "1") int slot
     ) {
-        return boletaService.subirComprobante(id, file);
+        return boletaService.subirComprobante(id, file, slot);
     }
 
     @PatchMapping("/{id}")
